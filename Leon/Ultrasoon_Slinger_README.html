@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultrasoon-Slinger Experiment — Leon's ESP32 Lab</title>
+<style>
+
+:root{
+  --bg:            #10161d;
+  --panel:         #1a222c;
+  --panel-raised:  #212b37;
+  --line:          #2c3948;
+  --text:          #e7edf3;
+  --text-muted:    #7d8ea1;
+  --hot:           #ff8a3d;
+  --cool:          #4fb0d9;
+  --flow:          #8fe08a;
+  --warn:          #e8c95c;
+  --alarm:         #e8615d;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+@font-face{ font-family:"IBM Plex Sans"; src:local("Segoe UI"); }
+*{ box-sizing:border-box; }
+html,body{ margin:0; }
+body{
+  background:
+    radial-gradient(1200px 600px at 15% -10%, #1a2735 0%, transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  line-height:1.6;
+}
+.wrap{ max-width:820px; margin:0 auto; padding:36px 28px 80px; }
+.backlink{
+  display:inline-flex; align-items:center; gap:6px;
+  color:var(--text-muted); text-decoration:none; font-size:13px;
+  border:1px solid var(--line); border-radius:7px; padding:6px 12px;
+  margin-bottom:24px;
+}
+.backlink:hover{ border-color:var(--hot); color:var(--hot); }
+h1{
+  font-size:28px; font-weight:700; letter-spacing:.2px;
+  margin:0 0 8px; color:var(--text);
+  border-bottom:1px solid var(--line); padding-bottom:16px;
+}
+h2{
+  font-size:19px; font-weight:700; color:var(--hot);
+  margin:40px 0 12px; letter-spacing:.2px;
+}
+h3{
+  font-size:15.5px; font-weight:700; color:var(--flow);
+  margin:28px 0 10px;
+}
+p{ margin:0 0 14px; }
+strong{ color:var(--text); font-weight:700; }
+em{ color:var(--text-muted); }
+a{ color:var(--hot); }
+ul,ol{ padding-left:22px; margin:0 0 14px; }
+li{ margin-bottom:6px; }
+li input[type=checkbox]{ margin-right:6px; accent-color:var(--flow); }
+code{
+  font-family:var(--mono); background:var(--panel-raised);
+  border:1px solid var(--line); border-radius:4px;
+  padding:1px 5px; font-size:0.92em; color:var(--warn);
+}
+pre{
+  background:#0c1116; border:1px solid var(--line); border-radius:8px;
+  padding:14px 16px; overflow-x:auto; margin:0 0 16px;
+}
+pre code{
+  background:none; border:none; padding:0; color:var(--flow);
+  font-size:13px; line-height:1.5;
+}
+blockquote{
+  margin:0 0 14px; padding:2px 16px; border-left:3px solid var(--hot);
+  color:var(--text-muted);
+}
+table{
+  border-collapse:collapse; width:100%; margin:0 0 18px; font-size:14px;
+}
+th,td{
+  border:1px solid var(--line); padding:7px 12px; text-align:left;
+}
+th{ background:var(--panel-raised); color:var(--text); }
+td{ color:var(--text); }
+tr:nth-child(even) td{ background:rgba(255,255,255,0.02); }
+hr{ border:none; border-top:1px solid var(--line); margin:32px 0; }
+.tag-badge{
+  display:inline-block; font-family:var(--mono); font-size:11px;
+  padding:2px 8px; border-radius:999px; border:1px solid var(--line);
+  color:var(--text-muted); margin-right:4px;
+}
+.warn-box{
+  background:rgba(232,201,92,0.08); border:1px solid var(--warn);
+  border-radius:8px; padding:12px 16px; margin:0 0 16px;
+}
+.warn-box strong{ color:var(--warn); }
+.todo{ color:var(--text-muted); font-style:italic; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1 id="titel">Ultrasoon-Slinger Experiment</h1>
+<p><span class="tag-badge">status: aanzet — nog aan te vullen</span></p>
+<p>Een eigen, klein ESP32-project voor Leon om zelfstandig mee te
+experimenteren: een ultrasone afstandssensor volgt een slingerend
+gewicht, de ESP32 logt de uitwijking in de tijd, en een eenvoudige
+webpagina (bereikbaar op het thuiswifi) toont de meting live en laat ze
+downloaden. Losstaand van het zonnecollector-project van Opie — een
+eigen speeltuin, met dezelfde soort aanpak (meten → loggen → wiskundig
+model erop plakken → vergelijken met theorie).</p>
+
+<h2 id="wat-ga-je-bouwen">Wat ga je bouwen?</h2>
+<p>Een ESP32 WROOM-bordje met een ultrasone afstandssensor kijkt naar
+een slinger (bv. een gewichtje aan een touw). Terwijl die heen en weer
+zwaait en langzaam uitdempt, meet de sensor telkens de afstand. Die
+metingen verschijnen live als grafiek op een webpagina die je opent op
+je Chromebook of iPhone, via het thuiswifi — geen kabel nodig zodra de
+ESP32 aan staat en verbonden is.</p>
+<p>Vanuit die grafiek kun je zelf gaan uitzoeken: hoe lang duurt één
+volledige slingering (de <em>periode</em>)? En hoe snel wordt de
+uitwijking kleiner (de <em>demping</em>)? Dat vergelijken we dan met wat
+de natuurkunde voorspelt.</p>
+
+<h2 id="benodigdheden">Benodigdheden</h2>
+<table>
+<thead><tr><th>Onderdeel</th><th>Opmerking</th></tr></thead>
+<tbody>
+<tr><td>ESP32 WROOM development board</td><td>bv. "ESP32-DevKitC" of gelijkaardig, met micro-USB of USB-C</td></tr>
+<tr><td>Ultrasone afstandssensor</td><td>type te bevestigen — vermoedelijk <strong>HC-SR04</strong> (4 pinnen: VCC, TRIG, ECHO, GND)</td></tr>
+<tr><td>Breadboard</td><td>voor de tijdelijke opstelling</td></tr>
+<tr><td>Jumperwires (m-m, m-v)</td><td>voor de verbindingen</td></tr>
+<tr><td>2 weerstanden (bv. 1k&#937; en 2k&#937;)</td><td>spanningsdeler op de ECHO-lijn — zie waarschuwing hieronder</td></tr>
+<tr><td>USB-kabel (data, geen "lader-only" kabel)</td><td>voor de eerste keer programmeren</td></tr>
+<tr><td>Slinger-opstelling</td><td>bv. gewichtje aan een touw/draad, vast bevestigingspunt</td></tr>
+</tbody>
+</table>
+<p class="todo">[aan te vullen: exact sensortype en modelnummer bevestigen zodra bekend, en foto van de opstelling toevoegen]</p>
+
+<h2 id="bedrading">Het experimenteerbordje aansluiten</h2>
+<div class="warn-box">
+<strong>Let op — spanningsniveaus:</strong> een HC-SR04 werkt op 5V en
+zijn ECHO-pin geeft ook 5V-signalen terug. De GPIO-pinnen van een ESP32
+zijn maar 3.3V-tolerant — een 5V-signaal er rechtstreeks opzetten kan de
+pin beschadigen. Daarom eerst een eenvoudige <strong>spanningsdeler</strong>
+(twee weerstanden) op de ECHO-lijn, vóór die naar de ESP32 gaat. Dit
+wordt in een latere versie van dit document met een schema
+verduidelijkt.
+</div>
+<table>
+<thead><tr><th>Sensor-pin</th><th>Verbinding</th></tr></thead>
+<tbody>
+<tr><td>VCC</td><td>5V op de ESP32 (indien beschikbaar) of externe 5V</td></tr>
+<tr><td>GND</td><td>GND op de ESP32 (gemeenschappelijke massa!)</td></tr>
+<tr><td>TRIG</td><td>een vrije GPIO-pin (bv. GPIO5) — rechtstreeks, dit is een 3.3V uitgangssignaal vanaf de ESP32, dat mag</td></tr>
+<tr><td>ECHO</td><td>via de spanningsdeler naar een vrije GPIO-pin (bv. GPIO18)</td></tr>
+</tbody>
+</table>
+<p class="todo">[aan te vullen: definitief pinschema zodra we de sketch samen opzetten, plus een duidelijke schematekening zoals in het zonnecollector-document]</p>
+
+<h2 id="arduino-ide-opzetten">De Arduino IDE opzetten voor ESP32</h2>
+<ol>
+<li>Download en installeer de <strong>Arduino IDE</strong> (nieuwste versie 2.x) vanaf de officiële site.</li>
+<li>Voeg ESP32-bordondersteuning toe: <em>Bestand → Voorkeuren</em>, en
+vul bij "Additional Boards Manager URLs" de ESP32-pakket-URL in.</li>
+<li>Open daarna <em>Tools → Board → Boards Manager</em>, zoek naar
+"esp32" (by Espressif Systems) en installeer het pakket.</li>
+<li>Selecteer je bord via <em>Tools → Board</em>: meestal <strong>"ESP32
+Dev Module"</strong> (of het specifieke boardtype als dat in de lijst
+staat).</li>
+<li>Sluit de ESP32 aan via USB en kies de juiste <strong>poort</strong>
+onder <em>Tools → Port</em>.</li>
+</ol>
+
+<h3 id="benodigde-libraries">Benodigde libraries</h3>
+<p>Te installeren via <em>Sketch → Include Library → Manage
+Libraries</em>:</p>
+<ul>
+<li><code>ESPAsyncWebServer</code> — voor de webserver die de pagina en de data bedient</li>
+<li><code>AsyncTCP</code> — vereist door ESPAsyncWebServer op ESP32</li>
+<li><em>(WiFi is ingebouwd, geen aparte installatie nodig)</em></li>
+</ul>
+<p class="todo">[aan te vullen: definitieve lijst zodra de sketch-structuur vastligt — mogelijk ook ArduinoJson en/of een OTA-library]</p>
+
+<h2 id="sketch-uploaden">De sketch uploaden</h2>
+<h3 id="via-kabel">Eerste keer: via USB-kabel</h3>
+<ol>
+<li>ESP32 aansluiten op de computer met de USB-kabel.</li>
+<li>Juiste <strong>Board</strong> en <strong>Port</strong> gekozen (zie hierboven).</li>
+<li>Klik op <strong>Upload</strong> (pijltje-icoon). Sommige ESP32-bordjes
+moeten tijdens het uploaden even de <strong>BOOT-knop</strong> ingedrukt
+houden (kijk naar de melding "Connecting..." in het uploadvenster — als
+die blijft hangen, BOOT-knop indrukken tot het uploaden start).</li>
+<li>Na het uploaden: open de <strong>Serial Monitor</strong> (115200
+baud) om te zien of de ESP32 verbinding maakt met het wifi en welk
+IP-adres hij krijgt.</li>
+</ol>
+<h3 id="via-ota">Nadien: draadloos (OTA)</h3>
+<p>Zodra de eerste sketch met wifi- en OTA-ondersteuning erop staat, kan
+Leon volgende versies <strong>draadloos</strong> uploaden — handig als
+hij verder experimenteert zonder steeds de kabel erbij te pakken.</p>
+<ul>
+<li>In de Arduino IDE verschijnt de ESP32 dan als een extra
+<strong>netwerk-poort</strong> onder <em>Tools → Port</em> (naast de
+gewone USB-poort), zodra hij op hetzelfde wifi zit als de computer.</li>
+<li>Upload verloopt verder identiek — gewoon die netwerk-poort kiezen in
+plaats van de USB-poort.</li>
+<li>De USB-kabel blijft wel nuttig als "reddingsmiddel" mocht een
+OTA-upload ooit mislukken.</li>
+</ul>
+<p class="todo">[aan te vullen: exacte OTA-library en -instellingen zodra de sketch wordt opgezet]</p>
+
+<h2 id="wifi-verbinden">Verbinden met het thuiswifi</h2>
+<p>De ESP32 verbindt met het bestaande thuisnetwerk (geen apart
+Access Point). Het wifi-wachtwoord komt in de sketch te staan — Leon
+kan de pagina daarna vinden via:</p>
+<ul>
+<li>het IP-adres dat de Serial Monitor toont bij het opstarten, of</li>
+<li>een vaste naam zoals <code>leonlab.local</code> (mDNS), zodat hij
+niet telkens het IP-adres moet opzoeken.</li>
+</ul>
+<p class="todo">[aan te vullen: definitieve mDNS-naam en instructie zodra dat deel van de sketch klaar is]</p>
+
+<h2 id="het-experiment">Het experiment zelf</h2>
+<ol>
+<li>Slinger ophangen op een vast punt, sensor zo opstellen dat hij
+continu "zicht" heeft op het slingerende gewicht tijdens zijn hele
+beweging.</li>
+<li>ESP32 opstarten, wachten tot hij met het wifi verbonden is (zie
+Serial Monitor of een statuslampje).</li>
+<li>Webpagina openen op Chromebook/iPhone.</li>
+<li>Slinger in beweging brengen (kleine uitwijking, niet te wild).</li>
+<li>Meting starten via de pagina, laten lopen tot de slinger vrijwel
+stilhangt.</li>
+<li>Grafiek bekijken, eventueel data downloaden als CSV voor verdere
+analyse.</li>
+</ol>
+
+<h2 id="theorie">Theorie — wat ga je herkennen in je data?</h2>
+<h3 id="periode">De periode</h3>
+<p>Voor een enkelvoudige slinger met kleine uitwijkingen geldt bij
+benadering:</p>
+<pre><code>T = 2&#960; &#8730;(L / g)</code></pre>
+<p>met <code>T</code> de periode (s), <code>L</code> de lengte van de
+slinger (m) en <code>g</code> de valversnelling (&#8776;9.81 m/s&#178;).
+Uit de gemeten periode kun je dus zelf <code>g</code> terugrekenen — en
+vergelijken met de bekende waarde.</p>
+<h3 id="demping">De demping</h3>
+<p>In de praktijk zwaait een slinger niet eeuwig door: luchtweerstand en
+wrijving halen er langzaam energie uit. De pieken van de uitwijking
+volgen typisch een dalende, <strong>exponentiële omhullende</strong>:</p>
+<pre><code>A(t) = A0 &#183; e^(-&#946;t)</code></pre>
+<p>met <code>A0</code> de startamplitude en <code>&#946;</code> de
+dempingscoëfficiënt. Die kun je schatten door de toppen van je gemeten
+grafiek te fitten — mooi rekenwerk voor Leon zelf, eventueel met hulp
+achteraf.</p>
+<p class="todo">[aan te vullen: eventueel een stappenplan voor het zelf
+fitten van periode en demping uit de CSV-data, zodra de eerste echte
+meting binnen is]</p>
+
+<h2 id="aan-de-slag">Stappenplan om te beginnen</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />Sensortype bevestigen en bedrading afwerken</label></li>
+<li><label><input type="checkbox" />Arduino IDE + ESP32-boardondersteuning geïnstalleerd</label></li>
+<li><label><input type="checkbox" />Libraries geïnstalleerd</label></li>
+<li><label><input type="checkbox" />Eerste sketch geschreven en akkoord (samen met Opie/Claude)</label></li>
+<li><label><input type="checkbox" />Sketch geüpload via kabel, wifi-verbinding bevestigd</label></li>
+<li><label><input type="checkbox" />OTA-upload getest</label></li>
+<li><label><input type="checkbox" />Eerste slinger-meting gelukt</label></li>
+<li><label><input type="checkbox" />Periode en demping zelf berekend en vergeleken met theorie</label></li>
+</ul>
+
+<h2 id="openstaande-vragen-roadmap">Openstaande vragen / Roadmap</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />Sketch-opzet bespreken en samen goedkeuren (webserver, meetlus, dataformaat)</label></li>
+<li><label><input type="checkbox" />Wiring-schema als tekening toevoegen (zoals in het zonnecollector-document)</label></li>
+<li><label><input type="checkbox" />CSV-downloadformaat vastleggen</label></li>
+<li><label><input type="checkbox" />Eventueel: automatische periode-detectie in de dashboard-pagina zelf (nu bewust nog niet — Leon rekent eerst zelf)</label></li>
+</ul>
+
+<h2 id="herkomst">Herkomst</h2>
+<p>Opgezet in aanloop naar een periode dat Opie en oma naar China gaan,
+zodat Leon (14, sterk in wiskunde/fysica, nog geen programmeerervaring)
+zelfstandig — met hulp van Claude — verder kan experimenteren op een
+eigen ESP32 WROOM-bordje, los van de lopende zonnecollector-installatie.</p>
+
+</div>
+</body>
+</html>

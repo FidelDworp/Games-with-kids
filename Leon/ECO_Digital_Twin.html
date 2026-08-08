@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zonnecollector Digital Twin — PID22-simulator</title>
+<title>Zonnecollector Digital Twin — PID25-simulator</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
   :root{
@@ -333,7 +333,7 @@
         <h1>Zonnecollector Digital Twin<span class="dot">.</span></h1>
         <a class="theory-btn" href="ECO_Digital_Twin_README.html" target="_blank" rel="noopener">📖 Theorie</a>
       </div>
-      <p>Vereenvoudigd thermisch model van de ECO-boiler zonnelus, aangestuurd door dezelfde regellogica als de echte Photon-sketch (PID22, 6aug26) — inclusief dode tijd, OPWARMEN, VROEGSTART met een settle-venster, en het nieuwe dag-evenwicht. Test het zelf met de scenario-knoppen hiernaast.</p>
+      <p>Vereenvoudigd thermisch model van de ECO-boiler zonnelus, aangestuurd door dezelfde regellogica als de echte Photon-sketch (PID25, 8aug26) — inclusief dode tijd, OPWARMEN, VROEGSTART met een settle-venster, en het nieuwe dag-evenwicht. Test het zelf met de scenario-knoppen hiernaast.</p>
     </div>
     <div class="schematic">
       <svg viewBox="0 0 460 200" xmlns="http://www.w3.org/2000/svg">
@@ -412,30 +412,30 @@
         <span><span class="info-icon" tabindex="0" role="button" aria-label="Info over Kp" data-tip="Info over deze regeling" data-modal="kp">i</span>
         <span class="val" id="kpVal">6.0</span></span>
       </label>
-      <input type="range" id="kp" min="0" max="15" step="0.5" value="0">
+      <input type="range" id="kp" min="0" max="15" step="0.5" value="6">
     </div>
     <div class="field ki">
       <label>Ki
         <span><span class="info-icon" tabindex="0" role="button" aria-label="Info over Ki" data-tip="Info over deze regeling" data-modal="ki">i</span>
-        <span class="val" id="kiVal">0.50</span></span>
+        <span class="val" id="kiVal">0.60</span></span>
       </label>
-      <input type="range" id="ki" min="0" max="2" step="0.05" value="0">
+      <input type="range" id="ki" min="0" max="2" step="0.05" value="0.6">
     </div>
     <div class="field kd">
       <label>Kd
         <span><span class="info-icon" tabindex="0" role="button" aria-label="Info over Kd" data-tip="Info over deze regeling" data-modal="kd">i</span>
         <span class="val" id="kdVal">1.2</span></span>
       </label>
-      <input type="range" id="kd" min="0" max="5" step="0.1" value="0">
+      <input type="range" id="kd" min="0" max="5" step="0.1" value="1.2">
     </div>
 
     <h2 style="margin-top:22px;">Systeem</h2>
     <div class="field">
       <label>PWM-bodem
         <span><span class="info-icon" tabindex="0" role="button" aria-label="Info over PWM-bodem" data-tip="Info over deze regeling" data-modal="pwmmin">i</span>
-        <span class="val" id="pwmminVal">15</span></span>
+        <span class="val" id="pwmminVal">60</span></span>
       </label>
-      <input type="range" id="pwmmin" min="10" max="100" step="5" value="15">
+      <input type="range" id="pwmmin" min="10" max="100" step="5" value="60">
     </div>
     <div class="field">
       <label>Opstart: OPWARMEN / VROEGSTART
@@ -503,7 +503,7 @@
 
 <script>
 // =====================================================================
-// PARAMETERS DIE 1-OP-1 UIT DE ECHTE PHOTON-SKETCH KOMEN (PID22, 6aug26)
+// PARAMETERS DIE 1-OP-1 UIT DE ECHTE PHOTON-SKETCH KOMEN (PID25, 8aug26)
 // =====================================================================
 const DT_TARGET = 2.5;
 const DT_TRICKLE_START = 0.0;   // 1aug26: vroege trickle-start i.p.v. te wachten op DT_START
@@ -755,6 +755,7 @@ const pidExplanations = {
       <p>Reageert onmiddellijk op hoe ver dT_gefilterd op dit moment van het doel (2,5°C) afligt. Hoe groter die fout, hoe harder de pomp meteen bijstuurt — zonder geheugen van het verleden.</p>
       <p class="up"><span class="tag">Hoger:</span> minder blijvende afwijking t.o.v. het doel, en een snellere reactie. Bij een constante zon-intensiteit en zonder I/D (puur proportioneel) pendelt dT_gefilterd bijvoorbeeld rond 4,2°C met Kp=1, rond 3,1°C met Kp=8, en rond 3,0°C met Kp=15 — de regelaar komt dus steeds dichter bij 2,5°C, maar bereikt het nooit helemaal op zichzelf.</p>
       <p class="down"><span class="tag">Lager:</span> trager, en de pomp blijft verder van het doel hangen. Bij Kp=0 reageert de pomp helemaal niet meer op de fout.</p>
+      <p><strong>De echte installatie gebruikt sinds 8 augustus Kp=6,0</strong> (voorheen 8,0) — bewust iets lager dan "zo strak mogelijk", want een hogere Kp bleek bij een voorbijtrekkende zonneflits (dT die even snel piekt) de PWM onnodig fel te laten pieken. Zie "Probleem 5" verderop in dit document voor het volledige verhaal.</p>
     `
   },
   ki: {
@@ -787,7 +788,7 @@ const pidExplanations = {
       <p>Vóór REGIME (de PID) het overneemt, doorloopt de pomp altijd eerst een open-lus opstartfase — zonder Kp/Ki/Kd, gewoon een vaste of geleidelijk klimmende PWM. Er zijn twee manieren waarop zo'n opstart kan beginnen.</p>
       <p><span class="tag" style="color:var(--warn)">OPWARMEN</span> is de gewone weg: zodra dT_gefilterd boven 0°C komt, klimt de PWM elke minuut met 4 tot 15 stapjes (hoe steiler dT nog stijgt, hoe grotere stap), tot dT 3 minuten na elkaar nauwelijks nog verandert — dan pas is het circuit "opgewarmd" en neemt REGIME over.</p>
       <p><span class="tag" style="color:var(--hot)">VROEGSTART</span> is de snelle weg: terwijl de pomp nog stilstaat, wordt ook gekeken hoe snel de collector zelf al opwarmt (los van dT). Klimt die minuten na elkaar snel genoeg, dan start de pomp preventief, nog vóór dT positief is. De eerste 2 minuten na zo'n start ("settle-venster") verandert de PWM bewust nog niet — de hete-plug-piek is dan bekend voorbij. Is er al een <strong>dag-evenwicht</strong> gekend (zie hieronder), dan klimt de PWM daarna rustig daarnaartoe; anders (de allereerste start van de dag) schaalt ze mee met hoe steil de gradiënt is.</p>
-      <p><span class="tag" style="color:var(--flow)">Dag-evenwicht</span>: sinds 6aug26 onthoudt de sketch een traag bijgewerkt gemiddelde van de PWM die tijdens stabiele REGIME-periodes vandaag al bewees te werken. Bij een volgende VROEGSTART hoeft de pomp dan niet meer blind te gokken op een gradiënt die toch net na een stilstand vervuild is — ze start voorzichtig op de bodem en klimt geleidelijk naar dat bekende evenwicht toe. Zodra dT niet meer positief is, gaat de PWM meteen terug naar de bodem, en telt dat mee voor hetzelfde STOP-vangnet als REGIME.</p>
+      <p><span class="tag" style="color:var(--flow)">Dag-evenwicht</span>: sinds 6aug26 onthoudt de sketch een traag bijgewerkt gemiddelde van de PWM die tijdens stabiele REGIME-periodes vandaag al bewees te werken. Bij een volgende VROEGSTART hoeft de pomp dan niet meer blind te gokken op een gradiënt die toch net na een stilstand vervuild is — ze start voorzichtig op de bodem en klimt geleidelijk naar dat bekende evenwicht toe. <strong>Enkel deze evenwicht-modus</strong> kijkt daarbij ook naar dT zelf: zodra dT niet meer positief is, gaat de PWM terug naar de bodem, en telt dat mee voor hetzelfde STOP-vangnet als REGIME. De gewone, eerste-start-van-de-dag-modus (zonder gekend evenwicht) doet dat bewust <strong>niet</strong> (sinds 8aug26, na een koude-ochtend-test): bij een koude start blijft dT sowieso lang negatief terwijl de gradiënt zelf al gezond stijgt, en dat is geen storing.</p>
       <p class="down">Beide fasen laten <span class="tag">pidPrevError</span> gewoon meelopen (de "D-kick-fix"), zodat de D-term bij de eerste REGIME-stap nadien niet vergelijkt met een verouderde fout.</p>
     `
   }
@@ -928,12 +929,15 @@ function step(){
   // --- STOP als laatste redmiddel, of trickle-start + VROEGSTART-trigger ---
   let shouldBeOn, atFloor = false;
   if (relayState) {
-    // VROEGSTART wordt hier bewust NIET meer uitgesloten (6aug26 v2): een
-    // gezonde VROEGSTART duwt dT_gefilterd vanzelf snel boven 0°C, dus haalt
-    // die de 5-minuten-patience nooit; een VROEGSTART die dat niet lukt (bv.
-    // een te hoog dag-evenwicht tegen een intussen te zwakke zon) wordt zo,
-    // net als een slechte REGIME-periode, binnen dezelfde 5 minuten gestopt.
-    atFloor = (!warmupActive) && (pwmValue <= PWM_MIN + 2);
+    // Enkel de EVENWICHT-modus van VROEGSTART deelt het STOP-vangnet
+    // (8aug26 PID24-correctie op 6aug26v2): een echt koude ochtend toonde dat
+    // de bootstrap-modus (eerste start van de dag) daardoor om de 5 minuten
+    // voortijdig gestopt en herstart werd, ook al werkte de gradiënt-formule
+    // prima - dT blijft bij een koude start gewoon lang negatief, dat is geen
+    // storing. Enkel de evenwicht-modus had het risico (te sterk vertrekken
+    // op een mogelijk verouderde waarde) waar dit vangnet echt voor bedoeld was.
+    const bootstrapVroegstart = earlyStartActive && !earlyStartUsingEquilibrium;
+    atFloor = (!warmupActive) && (!bootstrapVroegstart) && (pwmValue <= PWM_MIN + 2);
 
     // Dag-evenwichts-PWM bijleren (6aug26): enkel tijdens een echt stabiele
     // REGIME. Traag EMA (zelfde principe als dT_gefilterd hierboven).
@@ -1076,15 +1080,19 @@ function step(){
       const minutesSinceStart = simMinutes - earlyStartBeginMinute;
 
       if (minutesSinceStart > EARLY_START_SETTLE_MINUTES) {
-        if (dTFiltered <= DT_HARD_STOP) {
-          earlyStartPwmTarget = EARLY_START_PWM_MIN;
-        } else if (earlyStartUsingEquilibrium) {
-          if (earlyStartPwmTarget < equilibriumPwm) {
+        if (earlyStartUsingEquilibrium) {
+          // Evenwicht-modus (8aug26 PID24: dT<=0-veiligheid enkel hier).
+          if (dTFiltered <= DT_HARD_STOP) {
+            earlyStartPwmTarget = EARLY_START_PWM_MIN;
+          } else if (earlyStartPwmTarget < equilibriumPwm) {
             earlyStartPwmTarget = Math.min(equilibriumPwm, earlyStartPwmTarget + EARLY_START_CLIMB_STEP);
           } else if (dTFiltered > DT_TARGET + EQUILIBRIUM_CREEP_DT_HIGH) {
             earlyStartPwmTarget = Math.min(EARLY_START_PWM_MAX, earlyStartPwmTarget + EQUILIBRIUM_CREEP_PWM_STEP);
           }
         } else {
+          // Bootstrap (8aug26 PID24: onvoorwaardelijk, geen dT<=0-afkap meer -
+          // bij een koude start blijft dT lang negatief terwijl de gradiënt
+          // zelf gezond is, dat is geen storing).
           let liveFrac = (earlyStartCurrentGradient - EARLY_START_GRADIENT_MIN) /
                          (EARLY_START_GRADIENT_REF - EARLY_START_GRADIENT_MIN);
           liveFrac = Math.min(Math.max(liveFrac, 0), 1);

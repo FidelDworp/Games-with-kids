@@ -74,9 +74,12 @@ pre code{
   font-size:13px; line-height:1.5;
 }
 blockquote{
-  margin:0 0 14px; padding:2px 16px; border-left:3px solid var(--hot);
-  color:var(--text-muted);
+  margin:18px 0; padding:12px 18px; border-left:3px solid var(--flow);
+  background:rgba(143,224,138,0.06); border-radius:0 8px 8px 0;
+  color:var(--text);
 }
+blockquote p{ margin:0; font-size:14.5px; }
+blockquote p:not(:last-child){ margin-bottom:8px; }
 table{
   border-collapse:collapse; width:100%; margin:0 0 18px; font-size:14px;
 }
@@ -333,10 +336,11 @@ ochtend.</li>
 <li>Dan <strong>P, I en D</strong> apart uitgelegd — de kern van een
 PID-regelaar, met concrete cijfers die we zelf met deze simulator
 geverifieerd hebben.</li>
-<li>Tot slot <strong>vier echte problemen</strong> die we onderweg
-vonden — twee klassieke bugs en twee ontoereikende aanpakken — als
-voorbeeld van hoe je in de praktijk fouten en tekortkomingen opspoort.
-Dat is minstens even leerrijk als de regeltechniek zelf.</li>
+<li>Tot slot <strong>zeven echte problemen</strong> die we onderweg
+vonden — bugs, ontoereikende aanpakken, en zelfs een fix die zelf een
+nieuw probleem werd — als voorbeeld van hoe je in de praktijk fouten en
+tekortkomingen opspoort. Dat is minstens even leerrijk als de
+regeltechniek zelf.</li>
 </ol>
 <p>Je hoeft geen regel code te kunnen lezen om dit te volgen. Overal
 waar een formule of vakterm staat, leggen we ook in woorden uit wat ze
@@ -392,6 +396,12 @@ draait (PWM) én hoe groot het verschil is met de boiler:</p>
 niet alles komt aan) verwarmt de boiler. De boiler verliest daarnaast
 ook nog traag warmte aan de omgeving/aan warmwaterverbruik
 (<code>AMBIENT_LOSS</code>).</p>
+<blockquote>
+<p><strong>📌 In het kort:</strong> de collector “wil” naar een
+evenwichtstemperatuur toe, bepaald door hoeveel zon er nu op valt — en
+hij nadert die trager naarmate hij er al dichterbij zit (Newton’s
+afkoelingswet). Zon = oorzaak, Tsol = vertraagd gevolg.</p>
+</blockquote>
 <h3
 id="het-hete-plug-effect-waarom-de-sensor-liegt-vlak-na-een-herstart">Het
 “hete-plug”-effect — waarom de sensor liegt vlak na een herstart</h3>
@@ -413,6 +423,13 @@ een fysisch, voorspelbaar verschijnsel.</p>
 <code>ECO_Digital_Twin_3aug26.html</code> — dat zijn de knoppen om het
 model zelf bij te stellen als het gedrag niet aanvoelt zoals de echte
 installatie.</p>
+<blockquote>
+<p><strong>📌 In het kort:</strong> meteen na een pompherstart toont de
+sensor eventjes een valse piek — stilstaand, opgewarmd water dat pas
+voorbijstroomt. Dat is geen storing, maar een voorspelbaar fysisch
+effect, en het is de basis voor meerdere ontwerpkeuzes verderop (zoals
+het “settle-venster”).</p>
+</blockquote>
 <h2
 id="dode-tijd-transportvertraging-waarom-een-goede-regelaar-toch-kan-blijven-pendelen">Dode
 tijd (transportvertraging) — waarom een goede regelaar toch kan blijven
@@ -454,11 +471,18 @@ traag, maar nooit helemaal bevroren (zie de bugfix-uitleg verderop, dat
 genoeg om zelfstandig te slingeren, ongeacht Kp/Ki/Kd; zet ze hoog
 (zoals op 17 juli, PWM-bodem 60) en de vertraging wordt kort genoeg om
 weg te regelen.</p>
+<blockquote>
+<p><strong>📌 In het kort:</strong> als verschillende
+regelaar-instellingen toch hetzelfde slingerpatroon geven, ligt het
+probleem waarschijnlijk niet aan de regelaar, maar aan een vertraging
+tussen actie en meting — een cruciaal, vaak over het hoofd gezien
+inzicht in regeltechniek.</p>
+</blockquote>
 <h2 id="de-regellogica-van-stilstand-tot-strakke-regeling">De
 regellogica: van stilstand tot strakke regeling</h2>
 <p>De simulator draait een JavaScript-vertaling van exact dezelfde
 <code>solarPump()</code>-logica als de echte Photon-sketch (versie
-PID20, 3 augustus 2026). In plaats van de fasen zomaar op te sommen,
+PID25, 8 augustus 2026). In plaats van de fasen zomaar op te sommen,
 lopen we het verhaal van een zonnige ochtend na — in de volgorde waarin
 het ook echt gebeurt.</p>
 <h3
@@ -508,16 +532,18 @@ de eigenlijke sturing:</p>
 <ul>
 <li><strong>Is er al een dag-evenwicht gekend?</strong> (zie hieronder)
 — dan klimt de PWM daar rustig naartoe, in stapjes van 10 per minuut, in
-plaats van er in één keer op te springen.</li>
+plaats van er in één keer op te springen. Zakt dT_gefilterd hier op enig
+moment terug naar 0°C of lager, dan gaat de PWM meteen terug naar de
+bodem (30) — dat telt ook mee voor de STOP-teller (zie verderop).</li>
 <li><strong>Nog geen evenwicht gekend</strong> (de allereerste start van
 de dag) — dan geldt de <strong>lineaire interpolatie</strong> van
-hiervoor:
-<code>PWM = 30 + clamp((gradiënt−0,5)/2,5, 0, 1) × 70</code>.</li>
+hiervoor: <code>PWM = 30 + clamp((gradiënt−0,5)/2,5, 0, 1) × 70</code>,
+<strong>onvoorwaardelijk</strong> — ongeacht of dT positief is. Dat
+lijkt misschien vreemd (zie “Probleem 6” verderop voor het volledige
+verhaal), maar bij een koude ochtendstart blijft dT nu eenmaal een hele
+tijd negatief terwijl de gradiënt zelf al gezond stijgt — dat is
+normaal, geen storing.</li>
 </ul>
-<p>Zakt dT_gefilterd op enig moment terug naar 0°C of lager, dan gaat de
-PWM in beide gevallen meteen terug naar de bodem (30) — dat is exact
-hetzelfde signaal dat ook AFBOUW gebruikt, en het telt voortaan ook mee
-voor dezelfde STOP-teller (zie verderop).</p>
 <h3
 id="het-dag-evenwicht-6-augustus-hergebruik-in-plaats-van-elke-keer-opnieuw-gokken">Het
 dag-evenwicht (6 augustus) — hergebruik in plaats van elke keer opnieuw
@@ -556,6 +582,8 @@ over</h3>
 continu bijstuurt om dT_gefilterd op DT_TARGET = 2,5°C te houden.</p>
 <pre><code>fout = dT_gefilterd − 2,5
 PWM  = 60 + Kp×fout + Ki×∫fout + Kd×(dfout/dt)</code></pre>
+<p><strong>Kp staat sinds 8 augustus op 6,0</strong> (voorheen 8,0) —
+zie “Probleem 5” verderop voor waarom.</p>
 <p>We leggen P, I en D hieronder apart uit — dat verdient zijn eigen
 sectie.</p>
 <h3 id="afbouw-en-stop-hoe-de-pomp-weer-stilvalt">4. AFBOUW en STOP —
@@ -565,13 +593,15 @@ dan loopt een teller op (<strong>AFBOUW</strong>). Blijft dat 5 minuten
 aanhouden zonder herstel, dan stopt de pomp definitief
 (<strong>STOP</strong>) — een laatste redmiddel tegen zinloos blijven
 draaien als de zon écht weg is.</p>
-<p><strong>Sinds 6 augustus geldt deze teller ook tijdens
-VROEGSTART</strong>, niet enkel tijdens REGIME/AFBOUW. Vroeger kon een
-VROEGSTART die niet aansloeg tot 40 minuten blijven proberen zonder enig
-vangnet; nu wordt hetzelfde, al jarenlang beproefde mechanisme gewoon
-hergebruikt. Dat is een klein maar mooi voorbeeld van een algemeen
+<p><strong>Sinds 6 augustus geldt deze teller ook tijdens VROEGSTART —
+maar sinds 8 augustus enkel nog voor de evenwicht-modus ervan</strong>
+(zie “Probleem 6” verderop). De eerste versie liet élke VROEGSTART
+meedelen, wat op een koude ochtend juist averechts uitpakte. Dat is
+meteen een klein maar mooi voorbeeld van een algemeen
 engineering-principe: als je iets al hebt dat werkt, bouw dan liever
-geen nieuw, ongetest mechanisme ernaast — hergebruik het bestaande.</p>
+geen nieuw, ongetest mechanisme ernaast — hergebruik het bestaande. Maar
+hergebruik moet wél kloppen voor de situatie waarin je het toepast,
+anders koop je een nieuw probleem in de plaats van het oude.</p>
 <h3 id="twee-directe-overrides-los-van-dit-hele-verhaal">Twee directe
 overrides, los van dit hele verhaal</h3>
 <ul>
@@ -584,6 +614,14 @@ wat je wil.</li>
 bereikt, forceert de logica de pomp op volle kracht (PWM=255), ongeacht
 alle andere logica — een noodrem.</li>
 </ul>
+<blockquote>
+<p><strong>📌 In het kort:</strong> de pomp doorloopt telkens dezelfde
+reis — stilstaan (WACHT) → voorzichtig starten (OPWARMEN of VROEGSTART)
+→ strak regelen (REGIME) → rustig uitdoven (AFBOUW/STOP) — met twee
+losse noodremmen (THERMOSIFON, OVERVERHIT) die op elk moment kunnen
+ingrijpen. Elke fase bestaat om een probleem op te lossen dat de vorige,
+eenvoudigere versie had.</p>
+</blockquote>
 <h2 id="p-i-en-d-elk-apart-met-echte-zelf-geverifieerde-cijfers">P, I en
 D — elk apart, met echte, zelf-geverifieerde cijfers</h2>
 <p>Een PID-regelaar combineert drie manieren om op een fout te reageren.
@@ -664,14 +702,34 @@ precies de beperking van P alleen.</p>
 weg richting het doel — exact de rol die I hoort te spelen.</p>
 <p>Probeer dit gerust zelf na met de sliders: zet Ki en Kd op 0, speel
 met Kp, en kijk of dT_gefilterd in de buurt van deze tabel uitkomt.</p>
-<h2 id="vier-echte-problemen-die-we-vonden-en-wat-we-ervan-leerden">Vier
+<blockquote>
+<p><strong>📌 In het kort:</strong> P reageert meteen maar blijft net
+naast het doel hangen; I duwt die laatste, hardnekkige afwijking alsnog
+weg, maar traag; D dempt plotse pieken, maar kan zelf ook ruis
+versterken. Een goede regelaar is een balans tussen de drie — geen
+enkele term lost alles alleen op.</p>
+</blockquote>
+<h2
+id="zeven-echte-problemen-die-we-vonden-en-wat-we-ervan-leerden">Zeven
 echte problemen die we vonden — en wat we ervan leerden</h2>
 <p>Naast de regeltechniek zelf is er nog een tweede, minstens even
 waardevolle les in dit project: <strong>hoe je fouten en tekortkomingen
 opspoort in een systeem dat er op het eerste gezicht goed
-uitziet.</strong> De eerste twee zijn klassieke programmeerfouten
-(bugs); de laatste twee zijn subtieler — geen fout in de code, maar een
-aanpak die in de praktijk ontoereikend bleek.</p>
+uitziet.</strong></p>
+<p>Hieronder staan ze alle zeven op een rijtje. Je moet zeker niet elk
+detail kunnen volgen — waar het vooral om gaat, is dit: <strong>zo’n
+optimalisatie-oefening lijkt vaak op een “processie van
+Echternach”</strong> (een oude Luxemburgse traditie waarbij de stoet
+letterlijk twee stappen vooruit en één stap achteruit springt, en toch,
+uiteindelijk, vooruitgeraakt). Je lost het ene op, en soms creëert die
+oplossing zonder dat je het meteen doorhebt een nieuw probleem — zoals
+Probleem 6 hieronder, dat rechtstreeks ontstond <em>uit</em> de
+oplossing van Probleem 4. Dat is normaal, geen falen. Het is dikwijls
+zoeken en de koppen bij elkaar steken om de reden van een ongewenst
+effect te vinden, en dan een oplossing zoeken die écht werkt — getest,
+niet enkel logisch klinkend. Hou daarbij het hoofd koel, en start, zoals
+Opie het zelf doet, altijd terug van de basisprincipes en gezond
+verstand.</p>
 <h3
 id="bug-1-de-derivative-kick-een-d-term-die-vergeet-dat-de-tijd-stilstond">Bug
 1: de “derivative kick” — een D-term die vergeet dat de tijd
@@ -739,9 +797,9 @@ doorlopende terugkoppeling — is eigenlijk de kern van wat een “regelaar”
 <h3
 id="probleem-4-een-veiligheidsklep-die-zelf-niet-veilig-genoeg-bleek">Probleem
 4: een veiligheidsklep die zelf niet veilig genoeg bleek</h3>
-<p>Dit is misschien wel de belangrijkste les van de vier — niet omdat de
-fout zo bijzonder was, maar omdat ze bijna <strong>ongetest de echte
-installatie in was gegaan</strong>.</p>
+<p>Dit is misschien wel de belangrijkste les van dit hele project — niet
+omdat de fout zo bijzonder was, maar omdat ze bijna <strong>ongetest de
+echte installatie in was gegaan</strong>.</p>
 <p>Toen het dag-evenwicht (hierboven) voor het eerst werd voorgesteld,
 kreeg het een eenvoudige veiligheidsklep mee: zakt dT_gefilterd te ver
 onder nul (de pomp pompt dan energie de verkeerde kant op, van de boiler
@@ -767,6 +825,109 @@ rest van het systeem.</strong> Een idee dat op papier logisch klinkt (en
 dat deed dit zeker), is pas echt betrouwbaar nadat je het bewust op een
 slecht-scenario hebt losgelaten — niet enkel op de situaties waarin je
 al verwacht dat het werkt.</p>
+<blockquote>
+<p><strong>📌 In het kort:</strong> een veiligheidsmaatregel is pas
+bewezen zodra je ze zelf op een slecht scenario hebt losgelaten — niet
+zodra ze logisch klinkt.</p>
+</blockquote>
+<h3
+id="probleem-5-te-scherpe-pwm-pieken-bij-een-voorbijtrekkende-zonneflits">Probleem
+5: te scherpe PWM-pieken bij een voorbijtrekkende zonneflits</h3>
+<p>Op 7 augustus toonde de echte data een terugkerend patroon: bij een
+korte, felle zonneflits (een wolk die even opklaart) schoot de fout soms
+tot 4°C boven het doel, met een PWM-piek tot 122 tot gevolg — telkens
+gevolgd door een even snelle terugval. Welke term in de PID-formule was
+daarvoor verantwoordelijk?</p>
+<p>Een eigen test, waarbij P, I en D elk apart hun bijdrage toonden
+tijdens zo’n flits, gaf een duidelijk antwoord: <strong>P leverde ~35
+bij, I maar ~7, en D amper ~3.</strong> D draagt hier verrassend weinig
+bij — net omdat dT_gefilterd zelf al een EMA-filter is (zie hierboven),
+is de “snelheid” die D voelt al flink afgevlakt vóór D ze ooit ziet. De
+P-term (Kp × fout) bleek dus verreweg de grootste hefboom.</p>
+<p>We overwogen twee alternatieven vóór we bij de uiteindelijke
+oplossing uitkwamen, en beide bleken <strong>zelf een nieuw
+probleem</strong> te introduceren — mooi voorbeeld van hoe een
+op-het-eerste-zicht-logische fix je toch de verkeerde kant op kan
+sturen: - <strong>Feedforward</strong> (start REGIME vanaf het gekende
+dag-evenwicht i.p.v. vanaf de bodem): verlaagde de dT-piek wél, maar
+<strong>verhoogde de PWM-piek juist</strong> — want die extra basis komt
+gewoon bovenop dezelfde reactieve P/I/D-termen. - <strong>Een strengere
+PWM-ramplimiet</strong>: zou de PWM-piek afvlakken, maar de pomp ook
+trager laten volgen op een échte, sterke zon — waardoor dT juist
+<strong>langer en hoger</strong> zou oplopen vóór de (vertraagde) pomp
+bijbeent.</p>
+<p>De uiteindelijke keuze: <strong>Kp verlagen van 8,0 naar 6,0</strong>
+— een eigen test over 8 volledige, gesimuleerde dagen toonde dat dit de
+PWM-pieken consistent met 5-15% verlaagt, zonder de uitstekende
+REGIME-steady-state-kwaliteit merkbaar te raken. Eerlijke kanttekening:
+dit is een échte fysische afweging, geen bug — bij een stevige flits
+piekt dT zelf voortaan iets hoger (tijdelijk, ongevaarlijk), omdat de
+pomp bewust iets minder fel reageert.</p>
+<blockquote>
+<p><strong>📌 In het kort:</strong> niet elke “logische” oplossing houdt
+stand bij het testen — twee andere ideeën losten het ene probleem op
+maar verergerden het andere. Soms is de beste fix niet de eerste die je
+bedenkt, maar de derde die je test.</p>
+</blockquote>
+<h3
+id="probleem-6-de-oplossing-van-probleem-4-die-zelf-een-nieuw-probleem-werd">Probleem
+6: de oplossing van Probleem 4 die zelf een nieuw probleem werd</h3>
+<p>Dit is het duidelijkste voorbeeld van “twee stappen vooruit, één stap
+achteruit” in heel dit project.</p>
+<p>De oplossing van Probleem 4 (VROEGSTART deelt voortaan het
+STOP-vangnet) werkte uitstekend voor de
+<strong>dag-evenwicht-modus</strong>, waar ze voor bedoeld was. Maar ze
+gold per ongeluk <strong>ook voor de gewone,
+eerste-start-van-de-dag-modus</strong> (bootstrap). Op een echt koude
+ochtend (dT begon op -47°C!) bleek dat een probleem: dT blijft bij zo’n
+koude start nu eenmaal een hele tijd negatief, ook al stijgt de gradiënt
+zelf al netjes — dat is normaal, geen storing. Maar het gedeelde vangnet
+zag enkel “dT≤0” en dwong de PWM keer op keer terug naar de bodem, tot
+de 5-minuten-STOP-teller vol liep. Resultaat: een hortende opstart met
+<strong>meerdere volledige STOPs</strong> vóór REGIME ooit werd
+bereikt.</p>
+<p>De fix: de dT≤0-regel en het gedeelde STOP-vangnet gelden voortaan
+<strong>enkel nog voor de evenwicht-modus</strong> — precies waar het
+risico (te sterk vertrekken op een mogelijk verouderde waarde) ook
+effectief zat. De bootstrap-modus is terug uitgesloten, zoals ze altijd
+al was vóór Probleem 4’s fix, en vertrouwt weer op haar eigen bestaande
+vangnetten. Een eigen test (een gereproduceerde koude ochtend)
+bevestigde het: 2 volledige STOPs in de eerste 90 minuten met de oude
+logica, nul met de gecorrigeerde.</p>
+<blockquote>
+<p><strong>📌 In het kort:</strong> een vangnet dat voor situatie A
+gebouwd is, kan situatie B — die op het eerste gezicht heel gelijkaardig
+lijkt — juist schaden. Test een fix dus niet enkel tegen het probleem
+dat je net oploste, maar ook tegen de gewone, dagelijkse gevallen die al
+goed werkten.</p>
+</blockquote>
+<h3 id="probleem-7-de-valse-start-na-elke-reflash">Probleem 7: de valse
+start na elke reflash</h3>
+<p>Na een reflash bleek de pomp meermaals meteen te starten — terwijl dT
+in werkelijkheid diep negatief was (tot -20°C) en dat ook bleef.</p>
+<p>De oorzaak: <code>Tsun</code> en <code>Tboil</code> (BotH) starten
+allebei op een placeholder-waarde van 0, tot de eerste geldige
+sensormeting. <code>Tboil</code> komt van een reeks DS18B20-sensoren die
+— zoals de sketch zelf al ergens anders erkende, bij een gelijkaardig
+probleem met de energieberekening — <strong>CRC-fouten kunnen geven vlak
+na het opstarten</strong>. <code>Tsun</code> komt van een aparte,
+snellere sensor die meestal wél meteen lukt. Vielen die twee toevallig
+uit elkaar (Tsun al geldig, Tboil nog op 0), dan berekende de sketch een
+<strong>vals-positieve dT</strong> (bijvoorbeeld 40−0=+40°C) — groot
+genoeg om de pomp meteen te laten starten, zonder dat de logica ooit
+doorhad dat de échte dT intussen diep negatief was.</p>
+<p>De fix: een nieuwe bewakingsvlag houdt de pomp geforceerd uit tot
+<strong>beide</strong> metingen aantoonbaar geldig zijn (Tboil boven de
+5°C, wat fysisch plausibel is voor een echte boiler; Tsun niet meer op
+0) — ongeacht wat de (nog onbetrouwbare) dT ondertussen lijkt te zeggen.
+Bevestigd bij de eerstvolgende, echte reflash: de pomp bleef nu keurig
+uit tot de metingen zich hadden hersteld.</p>
+<blockquote>
+<p><strong>📌 In het kort:</strong> vertrouw een sensor pas nadat je
+weet dat hij al eens succesvol gemeten heeft — zeker vlak na het
+opstarten, wanneer “0” evengoed “nog niet gemeten” als “een echte
+nulmeting” kan betekenen.</p>
+</blockquote>
 <h2 id="het-circuitschema-rechtsboven">Het circuitschema
 (rechtsboven)</h2>
 <p>Een schematische, levende weergave van collector, boiler en pomp,
@@ -888,7 +1049,7 @@ wijzigen van meerdere parameters het achteraf onmogelijk maakt om te
 weten wélke wijziging welk effect had.</li>
 <li><strong>Een bug gevonden in de simulator moet je expliciet
 terugporten naar de echte code</strong> — ze delen dezelfde logica, maar
-niet automatisch dezelfde bugfixes (zie “Vier echte problemen”
+niet automatisch dezelfde bugfixes (zie “Zeven echte problemen”
 hierboven).</li>
 </ul>
 <h2 id="openstaande-vragen-roadmap">Openstaande vragen / Roadmap</h2>
@@ -910,7 +1071,14 @@ zomer/winter, zonsondergang) en live-tracking sliders</label></li>
 dag-evenwicht: VROEGSTART hergebruikt wat al werkte, i.p.v. bij élke
 herstart opnieuw te gokken</label></li>
 <li><label><input type="checkbox" checked="" />VROEGSTART deelt voortaan
-het bestaande STOP-vangnet (was voorheen uitgesloten)</label></li>
+het bestaande STOP-vangnet (was voorheen uitgesloten) — sinds 8aug26
+beperkt tot enkel de evenwicht-modus (zie “Probleem 6”)</label></li>
+<li><label><input type="checkbox" checked="" />Kp verlaagd van 8,0 naar
+6,0, en Kp/Ki/Kd/PWM-bodem-sliders in de simulator gesynchroniseerd met
+deze actuele waarden (zie “Probleem 5”)</label></li>
+<li><label><input type="checkbox" />Sensor-boot-guard (zie “Probleem 7”)
+is enkel relevant voor de échte sketch (een reflash-scenario), niet voor
+de simulator zelf — geen simulator-actie nodig</label></li>
 <li><label><input type="checkbox" />De dode-tijd-benadering vervangen
 door een echte, vaste-lengte transportvertraging (delay-buffer) i.p.v.
 een exponentiële naijling, voor wie het verschil tussen de twee zelf wil
@@ -997,11 +1165,20 @@ hierboven): na de eerste, gewone start van de dag hoeft VROEGSTART niet
 telkens opnieuw te gokken op een verse gradiënt, maar klimt ze rustig
 naar de PWM die al bewees te werken. VROEGSTART deelt voortaan ook het
 bestaande STOP-vangnet i.p.v. daarvan uitgesloten te zijn.</li>
+<li><strong>v11 (8aug26)</strong>: <strong>Kp verlaagd naar 6,0</strong>
+(zie “Probleem 5”), en de Kp/Ki/Kd/PWM-bodem-sliders eindelijk écht
+gesynchroniseerd met hun weergegeven waarden (een al langer bestaande,
+stille inconsistentie: de etiketten toonden “realistische” cijfers, maar
+de schuifjes zelf stonden nog op hun minimum). VROEGSTART’s gedeelde
+STOP-vangnet <strong>beperkt tot enkel de evenwicht-modus</strong> (zie
+“Probleem 6”) — de bootstrap-modus (eerste start van de dag) is terug
+uitgesloten, na een echte koude-ochtend-test die aantoonde dat het
+gedeelde vangnet daar averechts werkte.</li>
 </ul>
 <h2 id="herkomst">Herkomst</h2>
 <p>Gebouwd na een aantal weken heen-en-weer testen met de echte Particle
-Photon-installatie (zie de sketch-versiehistoriek: PID9 t/m PID22, 25
-juli – 6 augustus 2026) — de regellogica hier is bewust 1-op-1 dezelfde
+Photon-installatie (zie de sketch-versiehistoriek: PID9 t/m PID25, 25
+juli – 8 augustus 2026) — de regellogica hier is bewust 1-op-1 dezelfde
 als daar, zodat een inzicht uit de simulator ook echt vertaalbaar is
 naar de sketch.</p>
 <p>Belangrijkste mijlpalen sinds de eerste versie: - <strong>31jul26
@@ -1030,7 +1207,20 @@ fout die eerst gecorrigeerd moest worden vóór dit naar de installatie
 ging. Op echte, wisselvallige dagen (5-6 augustus) bleek
 live-gradiënt-VROEGSTART bij élke herstart een hardnekkige zaagtand te
 geven; het dag-evenwicht + settle-venster + gedeeld STOP-vangnet
-verminderden dat in eigen tests met 60-75%.</p>
+verminderden dat in eigen tests met 60-75%. - <strong>8aug26
+(PID23):</strong> Kp verlaagd van 8,0 naar 6,0 — zie “Probleem 5”.
+Reactie op herhaalde REGIME-overshoots bij een voorbijtrekkende
+zonneflits, waarvan een eigen test aantoonde dat de P-term (niet I of D)
+verreweg de grootste boosdoener was. - <strong>8aug26 (PID24):</strong>
+correctie op een onbedoeld neveneffect van PID22 — zie “Probleem 6”. Het
+gedeelde STOP-vangnet, oorspronkelijk enkel bedoeld voor de
+dag-evenwicht-modus, bleek op een koude ochtend ook de gewone
+bootstrap-modus te saboteren. Nu terug beperkt tot enkel de
+evenwicht-modus. - <strong>8aug26 (PID25):</strong> een
+sensor-boot-guard toegevoegd — zie “Probleem 7”. Na een reflash kon de
+pomp vals starten doordat Tboil (DS18B20) soms nog op zijn 0-placeholder
+stond terwijl Tsun al wél geldig was, wat een vals-positieve dT gaf.
+Bevestigd opgelost bij de eerstvolgende, echte reflash.</p>
 
 </div>
 </body>

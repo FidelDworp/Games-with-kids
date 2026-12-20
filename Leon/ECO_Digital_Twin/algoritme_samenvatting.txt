@@ -1,0 +1,34 @@
+dT_f      = EMA-gefilterde dT (α=0.3/min)
+Tsun_grad = rauwe 1-min-delta van Tsun (ongefilterd, enkel gebruikt vóór pompstart)
+
+[TRIGGER] pomp uit:
+  Tsun_grad > 0.5°C/min, 3 min na elkaar bevestigd → VROEGSTART
+  dT_f > 0.0°C (zonder dat trigger hierboven al vuurde)      → OPWARMEN
+
+[VROEGSTART]  settle: eerste 2 min PWM = startwaarde, niets herberekend (hete-plug-ruis genegeerd)
+  na settle, zolang dT_f > 0.0°C:
+    dag-evenwicht GEKEND:    PWM start op 30, klimt +10/min → evenwicht;
+                              daarna, als dT_f > DT_TARGET+3: +5/min verder (max 100)
+    dag-evenwicht ONGEKEND:  PWM = 30 + 70×clamp((Tsun_grad-0.5)/2.5, 0, 1)  [1e start v/d dag]
+  zodra dT_f ≤ 0.0°C: PWM → 30 (bodem — telt mee voor AFBOUW/STOP hieronder)
+  uit: dT_f stabiel (|Δ|<0.3°C, 3 min) → REGIME, of 40 min vangnet
+
+[OPWARMEN]    PWM start op 20, klimt elke min met 4–15 (evenredig met dT_f-stijging, ref 2°C/min), max 90
+  uit: dT_f stabiel (|Δ|<0.3°C, 3 min) → REGIME, of 10 min vangnet
+
+[REGIME]      PID rond DT_TARGET=2.5°C (Kp=8.0, Ki=0.6, Kd=1.2):
+              PWM = 60 + Kp·fout + Ki·∫fout + Kd·d(fout)/dt, begrensd [60, 255]
+              (integraal bevroren zolang PWM al op de bodem (60) zit; ramp-limiet 150 PWM/min)
+
+[AFBOUW]      PWM ≤ 60+2 ÉN dT_f ≤ 0.0°C → t_bodem += Δt (pomp blijft draaien)
+              geldt nu óók tijdens VROEGSTART, niet tijdens OPWARMEN
+
+[STOP]        t_bodem ≥ 5 min zonder herstel → relay UIT (laatste redmiddel)
+
+[THERMOSIFON] dT_f > 3.0°C maar Tsun < 22°C → relay UIT (directe override)
+[OVERVERHIT]  Tsun ≥ 90°C → PWM = 255 (overschrijft alles)
+
+Dag-evenwicht:  EMA (α=0.05) van PWM, enkel bijgewerkt tijdens stabiele REGIME
+                (|fout|<1.0°C, niet op de bodem). Vergeten na 4u ononderbroken stilstand.
+
+dEQ: enkel gelogd, geen sturing.

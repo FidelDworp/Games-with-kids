@@ -1,0 +1,165 @@
+<svg viewBox="0 0 1040 680" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <style>
+    .bg { fill:#ffffff; }
+    .board { fill:#f4f4f4; stroke:#222222; stroke-width:2; }
+    .sensor { fill:#fafafa; stroke:#222222; stroke-width:2; }
+    .board-label { fill:#111111; font-family:'Segoe UI',sans-serif; font-size:16px; font-weight:700; }
+    .pin-label { fill:#111111; font-family:'Segoe UI',sans-serif; font-size:13px; }
+    .pin-dot { fill:#111111; }
+    .wire-5v   { stroke:#d92b2b; stroke-width:2.5; fill:none; }
+    .wire-gnd  { stroke:#333333; stroke-width:2.5; fill:none; }
+    .wire-trig { stroke:#c9820a; stroke-width:2.5; fill:none; }
+    .wire-echo { stroke:#2b6cb0; stroke-width:2.5; fill:none; }
+    .wire-vo   { stroke:#2f9e44; stroke-width:2.5; fill:none; }
+    .wire-label-5v   { fill:#d92b2b; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; }
+    .wire-label-gnd  { fill:#333333; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; }
+    .wire-label-trig { fill:#c9820a; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; }
+    .wire-label-echo { fill:#2b6cb0; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; }
+    .wire-label-vo   { fill:#2f9e44; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; }
+    .resistor { fill:#fff6d9; stroke:#8a6d00; stroke-width:1.5; }
+    .resistor-label { fill:#8a6d00; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; }
+    .divider-box { fill:#fbfbfb; stroke:#999999; stroke-width:1; stroke-dasharray:5,4; }
+    .divider-title { fill:#555555; font-family:'Segoe UI',sans-serif; font-size:12px; font-style:italic; }
+    .title { fill:#111111; font-family:'Segoe UI',sans-serif; font-size:20px; font-weight:700; }
+    .subtitle { fill:#555555; font-family:'Segoe UI',sans-serif; font-size:13px; }
+    .legend-text { fill:#111111; font-family:'Segoe UI',sans-serif; font-size:12px; }
+  </style>
+</defs>
+
+<rect class="bg" width="1040" height="680"/>
+<text class="title" x="30" y="34">Ultrasoon-Slinger &mdash; ESP32 + HC-SR04 + Sharp GP2Y0A710K0F</text>
+<text class="subtitle" x="30" y="54">Twee sensoren, gedeelde 5V en GND op de ESP32</text>
+
+<!-- ESP32 board -->
+<rect class="board" x="60" y="120" width="200" height="360" rx="10"/>
+<text class="board-label" x="160" y="105" text-anchor="middle">ESP32 WROOM DevKit</text>
+
+<!-- ESP32 pins -->
+<circle class="pin-dot" cx="260" cy="160" r="4"/>
+<text class="pin-label" x="200" y="155" text-anchor="end">5V</text>
+
+<circle class="pin-dot" cx="260" cy="220" r="4"/>
+<text class="pin-label" x="200" y="215" text-anchor="end">GND</text>
+
+<circle class="pin-dot" cx="260" cy="280" r="4"/>
+<text class="pin-label" x="200" y="275" text-anchor="end">GPIO5</text>
+
+<circle class="pin-dot" cx="260" cy="340" r="4"/>
+<text class="pin-label" x="200" y="335" text-anchor="end">GPIO18</text>
+
+<circle class="pin-dot" cx="260" cy="400" r="4"/>
+<text class="pin-label" x="200" y="395" text-anchor="end">GPIO36 (VP)</text>
+
+<text class="pin-label" x="160" y="460" text-anchor="middle" font-style="italic" fill="#777777" font-size="11">5V en GPIO36 vereisen een los</text>
+<text class="pin-label" x="160" y="474" text-anchor="middle" font-style="italic" fill="#777777" font-size="11">overbrug-draadje op het breadboard</text>
+
+<!-- HC-SR04 sensor -->
+<rect class="sensor" x="760" y="70" width="220" height="180" rx="10"/>
+<text class="board-label" x="870" y="55" text-anchor="middle">HC-SR04 (ultrasoon)</text>
+
+<circle class="pin-dot" cx="760" cy="110" r="4"/>
+<text class="pin-label" x="775" y="105">VCC</text>
+
+<circle class="pin-dot" cx="760" cy="150" r="4"/>
+<text class="pin-label" x="775" y="145">TRIG</text>
+
+<circle class="pin-dot" cx="760" cy="190" r="4"/>
+<text class="pin-label" x="775" y="185">ECHO</text>
+
+<circle class="pin-dot" cx="760" cy="230" r="4"/>
+<text class="pin-label" x="775" y="225">GND</text>
+
+<!-- Sharp sensor -->
+<rect class="sensor" x="760" y="380" width="220" height="150" rx="10"/>
+<text class="board-label" x="870" y="365" text-anchor="middle">Sharp GP2Y0A710K0F (infrarood)</text>
+
+<circle class="pin-dot" cx="760" cy="415" r="4"/>
+<text class="pin-label" x="775" y="410">VCC (rood)</text>
+
+<circle class="pin-dot" cx="760" cy="455" r="4"/>
+<text class="pin-label" x="775" y="450">Vo (wit)</text>
+
+<circle class="pin-dot" cx="760" cy="495" r="4"/>
+<text class="pin-label" x="775" y="490">GND (zwart)</text>
+
+<!-- 5V wires -->
+<path class="wire-5v" d="M260,160 C 420,120 620,90 760,110"/>
+<text class="wire-label-5v" x="440" y="108">5V</text>
+
+<path class="wire-5v" d="M260,160 C 420,260 600,380 760,415"/>
+<text class="wire-label-5v" x="440" y="290">5V</text>
+
+<!-- GND wires -->
+<path class="wire-gnd" d="M260,220 C 420,200 600,220 760,230"/>
+<text class="wire-label-gnd" x="440" y="200">GND</text>
+
+<path class="wire-gnd" d="M260,220 C 420,340 600,470 760,495"/>
+<text class="wire-label-gnd" x="440" y="400">GND</text>
+
+<!-- TRIG wire -->
+<path class="wire-trig" d="M260,280 C 420,220 620,170 760,150"/>
+<text class="wire-label-trig" x="470" y="205">TRIG</text>
+
+<!-- Sharp Vo wire -->
+<path class="wire-vo" d="M260,400 C 420,420 620,440 760,455"/>
+<text class="wire-label-vo" x="440" y="450">Vo &#8594; GPIO36</text>
+
+<!-- ECHO wire via voltage divider -->
+<path class="wire-echo" d="M260,340 L 340,340"/>
+
+<!-- Voltage divider box -->
+<rect class="divider-box" x="350" y="300" width="180" height="150"/>
+<text class="divider-title" x="440" y="290" text-anchor="middle">Spanningsdeler (5V &#8594; 3.3V)</text>
+
+<g>
+  <!-- node point where R1 and R2 meet, wired to GPIO18 -->
+  <path class="wire-echo" d="M340,340 L 400,340"/>
+  <circle class="pin-dot" cx="400" cy="340" r="4"/>
+
+  <!-- R1 going up to ECHO -->
+  <rect class="resistor" x="388" y="310" width="24" height="20" rx="3"/>
+  <text class="resistor-label" x="400" y="304" text-anchor="middle">R1 1k&#8486;</text>
+  <path class="wire-echo" d="M400,310 L 400,270"/>
+
+  <!-- R2 going down to GND -->
+  <rect class="resistor" x="388" y="390" width="24" height="20" rx="3"/>
+  <text class="resistor-label" x="400" y="424" text-anchor="middle">R2 2k&#8486;</text>
+  <path class="wire-echo" d="M400,330 L 400,390"/>
+  <path class="wire-gnd" d="M400,410 L 400,440"/>
+
+  <!-- ground symbol -->
+  <line x1="385" y1="440" x2="415" y2="440" stroke="#333333" stroke-width="2"/>
+  <line x1="391" y1="446" x2="409" y2="446" stroke="#333333" stroke-width="2"/>
+  <line x1="396" y1="452" x2="404" y2="452" stroke="#333333" stroke-width="2"/>
+</g>
+
+<!-- ECHO wire from divider top to HC-SR04 -->
+<path class="wire-echo" d="M400,270 C 500,240 650,200 760,190"/>
+<text class="wire-label-echo" x="500" y="235">ECHO (5V, via deler) &#8594; GPIO18</text>
+
+<!-- Legend -->
+<g transform="translate(60,540)">
+  <rect x="0" y="0" width="900" height="120" fill="#fbfbfb" stroke="#cccccc" stroke-width="1" rx="8"/>
+  <text class="board-label" x="16" y="24" font-size="14">Legende</text>
+
+  <line x1="16" y1="45" x2="46" y2="45" class="wire-5v"/>
+  <text class="legend-text" x="54" y="49">5V (voeding, rood)</text>
+
+  <line x1="16" y1="68" x2="46" y2="68" class="wire-gnd"/>
+  <text class="legend-text" x="54" y="72">GND (massa, zwart)</text>
+
+  <line x1="16" y1="91" x2="46" y2="91" class="wire-trig"/>
+  <text class="legend-text" x="54" y="95">TRIG (ESP32 &#8594; sensor, 3.3V)</text>
+
+  <line x1="280" y1="45" x2="310" y2="45" class="wire-echo"/>
+  <text class="legend-text" x="318" y="49">ECHO (sensor &#8594; ESP32, via spanningsdeler)</text>
+
+  <line x1="280" y1="68" x2="310" y2="68" class="wire-vo"/>
+  <text class="legend-text" x="318" y="72">Vo (Sharp-sensor &#8594; ESP32 ADC, rechtstreeks)</text>
+
+  <text class="legend-text" x="280" y="95" font-style="italic" fill="#777777">Let op: ECHO geeft 5V terug &#8212; de spanningsdeler</text>
+  <text class="legend-text" x="280" y="110" font-style="italic" fill="#777777">(R1=1k&#8486;, R2=2k&#8486;) brengt dit veilig terug naar ~3.3V.</text>
+</g>
+
+</svg>

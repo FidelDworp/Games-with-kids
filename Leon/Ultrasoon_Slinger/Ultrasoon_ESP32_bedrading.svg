@@ -1,0 +1,109 @@
+<svg viewBox="0 0 900 480" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <style>
+    .bg { fill:#10161d; }
+    .board { fill:#1a222c; stroke:#2c3948; stroke-width:1.5; }
+    .board-label { fill:#e7edf3; font-family:'Segoe UI',sans-serif; font-size:15px; font-weight:700; }
+    .pin-label { fill:#7d8ea1; font-family:'Segoe UI',sans-serif; font-size:12px; }
+    .pin-dot { fill:#e7edf3; }
+    .wire-power { stroke:#ff8a3d; stroke-width:2.5; fill:none; }
+    .wire-gnd   { stroke:#7d8ea1; stroke-width:2.5; fill:none; }
+    .wire-trig  { stroke:#8fe08a; stroke-width:2.5; fill:none; }
+    .wire-echo  { stroke:#4fb0d9; stroke-width:2.5; fill:none; }
+    .wire-label { font-family:'IBM Plex Mono',monospace; font-size:11px; }
+    .resistor { fill:#212b37; stroke:#e8c95c; stroke-width:1.5; }
+    .resistor-label { fill:#e8c95c; font-family:'IBM Plex Mono',monospace; font-size:11px; }
+    .note { fill:#7d8ea1; font-family:'Segoe UI',sans-serif; font-size:12px; font-style:italic; }
+    .title { fill:#e7edf3; font-family:'Segoe UI',sans-serif; font-size:17px; font-weight:700; }
+  </style>
+</defs>
+
+<rect class="bg" width="900" height="480"/>
+<text class="title" x="30" y="34">ESP32 WROOM &#8596; HC-SR04 &mdash; bedrading</text>
+
+<!-- ESP32 board -->
+<rect class="board" x="40" y="90" width="200" height="300" rx="10"/>
+<text class="board-label" x="140" y="75" text-anchor="middle">ESP32 WROOM DevKit</text>
+
+<circle class="pin-dot" cx="240" cy="140" r="4"/>
+<text class="pin-label" x="180" y="135" text-anchor="end">5V / VIN</text>
+
+<circle class="pin-dot" cx="240" cy="190" r="4"/>
+<text class="pin-label" x="180" y="185" text-anchor="end">GND</text>
+
+<circle class="pin-dot" cx="240" cy="240" r="4"/>
+<text class="pin-label" x="180" y="235" text-anchor="end">GPIO5</text>
+
+<circle class="pin-dot" cx="240" cy="290" r="4"/>
+<text class="pin-label" x="180" y="285" text-anchor="end">GPIO18</text>
+
+<!-- HC-SR04 board -->
+<rect class="board" x="620" y="120" width="200" height="150" rx="10"/>
+<text class="board-label" x="720" y="105" text-anchor="middle">HC-SR04</text>
+
+<circle class="pin-dot" cx="620" cy="150" r="4"/>
+<text class="pin-label" x="635" y="145">VCC</text>
+
+<circle class="pin-dot" cx="620" cy="190" r="4"/>
+<text class="pin-label" x="635" y="185">TRIG</text>
+
+<circle class="pin-dot" cx="620" cy="230" r="4"/>
+<text class="pin-label" x="635" y="225">ECHO</text>
+
+<circle class="pin-dot" cx="620" cy="270" r="4"/>
+<text class="pin-label" x="635" y="265">GND</text>
+
+<!-- VCC wire (5V -> VCC), routed above -->
+<path class="wire-power" d="M240,140 C 380,100 480,100 620,150"/>
+<text class="wire-label" x="380" y="100" fill="#ff8a3d">5V &#8594; VCC</text>
+
+<!-- GND wire, routed below -->
+<path class="wire-gnd" d="M240,190 C 380,340 480,340 620,270"/>
+<text class="wire-label" x="380" y="355" fill="#7d8ea1">GND &#8596; GND (gemeenschappelijke massa)</text>
+
+<!-- TRIG wire (GPIO5 -> TRIG) -->
+<path class="wire-trig" d="M240,240 C 380,215 480,195 620,190"/>
+<text class="wire-label" x="380" y="205" fill="#8fe08a">GPIO5 &#8594; TRIG</text>
+
+<!-- ECHO wire via voltage divider -->
+<path class="wire-echo" d="M620,230 C 540,230 520,230 500,230"/>
+
+<!-- Voltage divider block -->
+<g transform="translate(380,205)">
+  <rect class="resistor" x="0" y="0" width="60" height="20" rx="3"/>
+  <text class="resistor-label" x="30" y="-6" text-anchor="middle">R1 1k&#8486;</text>
+
+  <path class="wire-echo" d="M60,10 L120,10 L120,40"/>
+
+  <rect class="resistor" x="-30" y="40" width="20" height="55" rx="3"/>
+  <text class="resistor-label" x="-40" y="70" text-anchor="end">R2 2k&#8486;</text>
+
+  <path class="wire-echo" d="M-20,40 L-20,10 L0,10"/>
+  <path class="wire-gnd" d="M-20,95 L-20,120"/>
+  <text class="pin-label" x="-20" y="135" text-anchor="middle">naar GND</text>
+
+  <path class="wire-echo" d="M120,40 L120,85 L-140,85"/>
+  <text class="wire-label" x="-30" y="100" fill="#4fb0d9">deler-uitgang &#8594; GPIO18</text>
+</g>
+
+<text class="note" x="240" y="290">deler-knooppunt &#8594;</text>
+
+<!-- Legend -->
+<g transform="translate(40,410)">
+  <rect x="0" y="-10" width="16" height="4" fill="#ff8a3d"/>
+  <text class="pin-label" x="24" y="-3">voeding (5V)</text>
+
+  <rect x="150" y="-10" width="16" height="4" fill="#7d8ea1"/>
+  <text class="pin-label" x="174" y="-3">massa (GND)</text>
+
+  <rect x="290" y="-10" width="16" height="4" fill="#8fe08a"/>
+  <text class="pin-label" x="314" y="-3">TRIG (3.3V, ESP32 &#8594; sensor)</text>
+
+  <rect x="540" y="-10" width="16" height="4" fill="#4fb0d9"/>
+  <text class="pin-label" x="564" y="-3">ECHO (5V &#8594; via deler naar 3.3V)</text>
+</g>
+
+<text class="note" x="30" y="440">Let op: ECHO van de HC-SR04 geeft 5V-signalen. De spanningsdeler</text>
+<text class="note" x="30" y="456">(R1=1k&#8486;, R2=2k&#8486;) brengt dit terug tot ~3.33V, veilig voor de GPIO-pin.</text>
+
+</svg>
